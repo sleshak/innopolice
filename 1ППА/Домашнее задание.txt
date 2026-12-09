@@ -1,0 +1,18 @@
+SELECT 
+    f.film_id,
+    f.title,
+    COUNT(DISTINCT r.customer_id) AS unique_customers,
+    COALESCE(SUM(p.amount), 0) AS total_revenue,
+    ROUND(AVG(EXTRACT(DAY FROM r.return_date - r.rental_date))::NUMERIC, 2) AS avg_rental_duration,
+    ROUND(
+        CAST(SUM(CASE WHEN r.return_date > r.rental_date + INTERVAL '1 day' * f.rental_duration 
+                      THEN 1 ELSE 0 END) AS NUMERIC) / 
+        NULLIF(COUNT(r.rental_id), 0) * 100, 
+        2
+    ) AS overdue_percentage
+FROM film f
+LEFT JOIN inventory i ON f.film_id = i.film_id
+LEFT JOIN rental r ON i.inventory_id = r.inventory_id
+LEFT JOIN payment p ON r.rental_id = p.rental_id
+GROUP BY f.film_id, f.title
+ORDER BY total_revenue DESC;
